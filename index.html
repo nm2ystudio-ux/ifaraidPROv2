@@ -1,0 +1,544 @@
+<!doctype html>
+<html lang="ms">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>i-Faraid Pro (Naik Taraf)</title>
+<style>
+:root{--bg:#0f172a;--panel:#111827;--soft:#1f2937;--text:#e5e7eb;--muted:#94a3b8;--ok:#22c55e;--warn:#f59e0b;--bad:#ef4444;--link:#60a5fa}
+*{box-sizing:border-box} body{margin:0;background:linear-gradient(180deg,#0b1020,#111827 35%,#0b1020);
+color:var(--text);font-family:system-ui,-apple-system,Segoe UI,Roboto,Ubuntu,"Helvetica Neue",Arial}
+header{padding:20px 16px;text-align:center;border-bottom:1px solid #1f2937}
+header h1{margin:0 0 6px;font-size:20px;letter-spacing:.2px}
+header p{margin:0;color:var(--muted);font-size:13px}
+main{max-width:1100px;margin:18px auto;padding:0 12px;display:grid;gap:14px;grid-template-columns:1.1fr .9fr}
+.card{background:rgba(255,255,255,.04);border:1px solid #1f2937;border-radius:12px;box-shadow:0 6px 20px rgba(0,0,0,.25)}
+.card h2{margin:0;padding:14px 14px;border-bottom:1px solid #1f2937;font-size:15px;letter-spacing:.3px}
+.card .body{padding:14px}
+label{display:flex;align-items:center;justify-content:space-between;gap:10px;margin:8px 0}
+input[type="number"],input[type="text"],input[type="checkbox"],select{
+background:#0b1326;border:1px solid #1f2937;color:var(--text);padding:8px 10px;border-radius:8px;font-size:14px}
+input[type="number"]{width:120px}
+input[type="text"]{width:100%}
+.row{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.row3{display:grid;grid-template-columns:1fr 1fr 1fr;gap:10px}
+.muted{color:var(--muted);font-size:12px}
+.flex{display:flex;gap:8px;align-items:center}
+.btn{background:#0b1326;border:1px solid #334155;color:var(--text);padding:10px 12px;border-radius:10px;cursor:pointer}
+.btn:hover{border-color:#475569}
+.btn.primary{background:#172554;border-color:#1d4ed8}
+.pill{font-size:12px;padding:2px 8px;border-radius:999px;border:1px solid #334155;color:#cbd5e1}
+.grid{display:grid;gap:10px}
+table{width:100%;border-collapse:collapse;margin-top:8px}
+th,td{padding:10px;border-bottom:1px solid #1f2937;text-align:right}
+th:first-child,td:first-child{text-align:left}
+.ok{color:var(--ok)} .warn{color:var(--warn)} .bad{color:var(--bad)}
+details{background:#0b1326;border:1px solid #1f2937;border-radius:10px;padding:8px 10px;margin-top:8px}
+summary{cursor:pointer;color:#cbd5e1}
+.badge{display:inline-block;font-size:11px;padding:2px 6px;border:1px solid #334155;border-radius:6px;color:#cbd5e1}
+footer{max-width:1100px;margin:8px auto 30px;padding:0 12px;color:var(--muted);font-size:12px;text-align:center}
+.small{font-size:12px}
+.mono{font-family:ui-monospace,SFMono-Regular,Menlo,Monaco,Consolas,"Liberation Mono","Courier New",monospace}
+</style>
+</head>
+<body>
+<header>
+<h1>i-Faraid Pro</h1>
+<p>Kalkulator & penjelasan faraid (lalai Shāfi‘ī – Malaysia). Auto-hajb + “Kenapa?”</p>
+</header>
+
+<main>
+<section class="card">
+<h2>1) Maklumat Harta & Tetapan</h2>
+<div class="body grid">
+<div class="row3">
+<label><span>Nilai Harta (RM)</span><input type="number" id="estate" value="100000"></label>
+<label><span>Kos Jenazah (RM)</span><input type="number" id="funeral" value="0"></label>
+<label><span>Hutang (RM)</span><input type="number" id="debt" value="0"></label>
+</div>
+<div class="row3">
+<label><span>Wasiat (≤ 1/3, RM)</span><input type="number" id="will" value="0"></label>
+<label><span>Agihan Wasiat kepada bukan waris?</span>
+<select id="will_to_non_heir">
+<option value="yes" selected>Ya (disarankan)</option>
+<option value="no">Tidak (papar amaran)</option>
+</select>
+</label>
+<label><span>Tetapan Datuk vs Adik-beradik</span>
+<select id="gf_mode">
+<option value="block" selected>Datuk = seperti Bapa (adik-beradik terhijab)</option>
+<option value="share">Kaedah “jaddu ma‘a al-ikhwah” (lanjutan)</option>
+</select>
+</label>
+</div>
+<div class="muted">Tertib: harta bersih = Harta − (Kos jenazah + Hutang + Wasiat sah).</div>
+<div class="flex">
+<button class="btn primary" id="recalc">Kira & Kemaskini</button>
+<button class="btn" id="print">Cetak / PDF</button>
+<button class="btn" id="copy">Salin Laporan</button>
+<span class="pill mono" id="netEstate">Harta Bersih: RM 0</span>
+</div>
+</div>
+</section>
+
+<section class="card">
+<h2>2) Senarai Waris</h2>
+<div class="body grid">
+
+<div class="row">
+<label><span>Suami (0/1)</span><input type="number" id="husband" min="0" max="1" value="0"></label>
+<label><span>Isteri (0..n)</span><input type="number" id="wives" min="0" value="0"></label>
+</div>
+
+<div class="row">
+<label><span>Anak Lelaki</span><input type="number" id="sons" min="0" value="0"></label>
+<label><span>Anak Perempuan</span><input type="number" id="daughters" min="0" value="0"></label>
+</div>
+
+<div class="row">
+<label><span>Cucu Lelaki (melalui anak lelaki)</span><input type="number" id="grandsons" min="0" value="0"></label>
+<label><span>Cucu Perempuan (melalui anak lelaki)</span><input type="number" id="granddaughters" min="0" value="0"></label>
+</div>
+
+<div class="row">
+<label><span>Bapa</span><input type="number" id="father" min="0" max="1" value="0"></label>
+<label><span>Ibu</span><input type="number" id="mother" min="0" max="1" value="0"></label>
+</div>
+
+<div class="row">
+<label><span>Datuk (sebelah bapa)</span><input type="number" id="grandfather" min="0" max="1" value="0"></label>
+<label><span>Nenek (terdekat, selain ibu)</span><input type="number" id="grandmother" min="0" value="0"></label>
+</div>
+
+<details>
+<summary>➕ Adik-beradik & Bapa Saudara (lanjutan)</summary>
+<div class="row">
+<label><span>Abang/Adik Kandung (L)</span><input type="number" id="full_bro" min="0" value="0"></label>
+<label><span>Kakak/Adik Kandung (P)</span><input type="number" id="full_sis" min="0" value="0"></label>
+</div>
+<div class="row">
+<label><span>Abang/Adik Seayah (L)</span><input type="number" id="cons_bro" min="0" value="0"></label>
+<label><span>Kakak/Adik Seayah (P)</span><input type="number" id="cons_sis" min="0" value="0"></label>
+</div>
+<div class="row">
+<label><span>Abang/Adik Seibu</span><input type="number" id="uter_sib" min="0" value="0"></label>
+<label><span>Bapa Saudara (sebelah bapa)</span><input type="number" id="pat_uncle" min="0" value="0"></label>
+</div>
+</details>
+
+<div class="muted">Sistem akan menyembunyikan/mengecualikan waris yang **terhijab** dan menjelaskan sebabnya.</div>
+</div>
+</section>
+
+<section class="card">
+<h2>3) Keputusan & Pecahan</h2>
+<div class="body">
+<div id="warnings" class="muted"></div>
+<table id="result">
+<thead>
+<tr><th>Waris</th><th>Status</th><th>Bahagian</th><th>Nilai (RM)</th><th class="small">Kenapa?</th></tr>
+</thead>
+<tbody></tbody>
+<tfoot>
+<tr><th>JUMLAH</th><th></th><th id="sumShare" class="mono"></th><th id="sumValue" class="mono"></th><th></th></tr>
+</tfoot>
+</table>
+
+<details>
+<summary>Jejak Keputusan (audit ringkas)</summary>
+<div id="audit" class="small mono"></div>
+</details>
+
+<details>
+<summary>Nota Fiqh Ringkas</summary>
+<div class="small">
+<ul>
+<li>Suami: 1/2 (tiada zuriat), 1/4 (ada zuriat). Isteri: 1/4 (tiada zuriat), 1/8 (ada zuriat).</li>
+<li>Ibu: 1/3 (tiada zuriat & tiada ≥2 adik-beradik arwah), 1/6 (ada zuriat atau ≥2 adik-beradik).</li>
+<li>Bapa: 1/6 (jika ada zuriat), jika tiada zuriat → ‘asabah (baki).</li>
+<li>Anak perempuan: 1/2 (tunggal, tiada anak lelaki), 2/3 (≥2, tiada anak lelaki), jika bersama anak lelaki → 2:1 (asabah).</li>
+<li>Adik-beradik seibu: 1/6 (seorang), 1/3 (≥2), hanya jika tiada zuriat & tiada bapa/datuk.</li>
+<li>Adik-beradik kandung/seayah: hanya jika tiada zuriat & tiada bapa/datuk; kandung mengatasi seayah.</li>
+<li>Datuk (bapa kepada bapa): lalai “seperti bapa” (menyekat adik-beradik). Pilihan lain tersedia.</li>
+<li>Nenek terdekat: 1/6, terhijab oleh ibu; nenek sebelah bapa terhijab oleh bapa.</li>
+<li>Bapa saudara (sebelah bapa): ‘asabah jauh jika tiada waris ‘asabah yang lebih dekat.</li>
+</ul>
+</div>
+</details>
+</div>
+</section>
+</main>
+
+<footer>
+<p>Untuk kegunaan pendidikan & rujukan umum. Sahkan kes rumit dengan peguam syarie/pejabat agama. © i-Faraid Pro</p>
+</footer>
+
+<script>
+(function(){
+const $ = (id)=>document.getElementById(id);
+const fmtRM = (v)=>'RM '+(Math.round((v+Number.EPSILON)*100)/100).toLocaleString();
+
+const inputs = ["estate","funeral","debt","will","will_to_non_heir","gf_mode",
+"husband","wives","sons","daughters","grandsons","granddaughters",
+"father","mother","grandfather","grandmother","full_bro","full_sis",
+"cons_bro","cons_sis","uter_sib","pat_uncle"
+];
+
+function read(){
+const o = {};
+inputs.forEach(id=>{
+const el=$(id);
+o[id] = (el.type==="number")? Number(el.value||0) : el.value;
+});
+return o;
+}
+
+function netEstate(o, audit){
+let E = o.estate;
+const cap = o.estate/3;
+let willOk = true;
+let w = o.will;
+if(w > cap){ willOk=false; w = cap; }
+const gross = E;
+E = E - (o.funeral||0) - (o.debt||0) - (w||0);
+if(E<0) E=0;
+if(!willOk || o.will_to_non_heir!=="yes"){
+const warn = [];
+if(!willOk) warn.push("Wasiat melebihi 1/3 – dihadkan ke 1/3.");
+if(o.will_to_non_heir!=="yes") warn.push("Wasiat kepada waris memerlukan persetujuan waris lain.");
+$('warnings').innerHTML = '<span class="warn">• '+warn.join(' ')+'</span>';
+} else {
+$('warnings').innerHTML='';
+}
+$('netEstate').textContent = "Harta Bersih: "+fmtRM(E);
+audit.push(`Harta: RM ${gross.toFixed(2)} | Tolak (jenazah ${o.funeral}, hutang ${o.debt}, wasiat dipakai ${w}) → Bersih ${E.toFixed(2)}`);
+return E;
+}
+
+function hasDesc(o){
+return (o.sons+o.daughters+o.grandsons+o.granddaughters) > 0;
+}
+function hasMaleDesc(o){ return (o.sons>0) || (o.grandsons>0); }
+
+function compute(){
+const o = read();
+const audit = [];
+const E = netEstate(o, audit);
+const hasZuriat = hasDesc(o);
+const hasMaleZuriat = hasMaleDesc(o);
+
+// Prepare heirs structure
+const heirs = [];
+
+function addHeir(key, label, count, type="furud"){
+if(count<=0) return;
+heirs.push({key,label,count,type,share:0,value:0,why:[],status:"Aktif"});
+}
+
+// Spouses
+addHeir("husband","Suami",o.husband,"furud");
+addHeir("wives","Isteri",o.wives,"furud");
+
+// Parents / Grandparents
+addHeir("father","Bapa",o.father,"mixed");
+addHeir("mother","Ibu",o.mother,"furud");
+addHeir("grandfather","Datuk (sebelah bapa)",o.grandfather,"mixed");
+addHeir("grandmother","Nenek terdekat",o.grandmother,"furud");
+
+// Children & grandchildren (through sons)
+addHeir("sons","Anak Lelaki",o.sons,"asabah");
+addHeir("daughters","Anak Perempuan",o.daughters,"furud_or_asabah");
+addHeir("grandsons","Cucu Lelaki (via anak lelaki)",o.grandsons,"asabah");
+addHeir("granddaughters","Cucu Perempuan (via anak lelaki)",o.granddaughters,"furud_or_asabah");
+
+// Siblings
+addHeir("full_bro","Abg/Adik Kandung (L)",o.full_bro,"asabah");
+addHeir("full_sis","Kak/Adik Kandung (P)",o.full_sis,"furud_or_asabah");
+addHeir("cons_bro","Abg/Adik Seayah (L)",o.cons_bro,"asabah");
+addHeir("cons_sis","Kak/Adik Seayah (P)",o.cons_sis,"furud_or_asabah");
+addHeir("uter_sib","Abg/Kak/Adik Seibu",o.uter_sib,"furud");
+
+// Paternal uncle
+addHeir("pat_uncle","Bapa Saudara (sebelah bapa)",o.pat_uncle,"asabah");
+
+// ====== HAJB (blocking) rules ======
+function hide(key, reason){
+const h = heirs.find(x=>x.key===key);
+if(!h) return;
+h.status="Terhijab";
+h.share=0; h.value=0;
+if(reason) h.why.push(reason);
+}
+// By presence of sons (or grandsons)
+if(hasMaleZuriat){
+// Blocks siblings (full/consanguine & uterine), grandfather becomes 1/6 if no father, uncles blocked etc.
+if(o.full_bro+o.full_sis>0){ hide("full_bro","Ada anak lelaki/cucu lelaki → adik-beradik kandung terhijab"); hide("full_sis","Ada anak lelaki/cucu lelaki → adik-beradik kandung terhijab"); }
+if(o.cons_bro+o.cons_sis>0){ hide("cons_bro","Ada anak lelaki/cucu lelaki → adik-beradik seayah terhijab"); hide("cons_sis","Ada anak lelaki/cucu lelaki → adik-beradik seayah terhijab"); }
+if(o.uter_sib>0){ hide("uter_sib","Ada zuriat → adik-beradik seibu terhijab"); }
+if(o.pat_uncle>0){ hide("pat_uncle","Ada zuriat → bapa saudara terhijab"); }
+}
+// Father present blocks: grandfather, siblings, paternal uncle
+if(o.father>0){
+if(o.grandfather>0){ hide("grandfather","Ada bapa → datuk terhijab"); }
+if(o.full_bro+o.full_sis>0){ hide("full_bro","Ada bapa → adik-beradik kandung terhijab"); hide("full_sis","Ada bapa → adik-beradik kandung terhijab"); }
+if(o.cons_bro+o.cons_sis>0){ hide("cons_bro","Ada bapa → adik-beradik seayah terhijab"); hide("cons_sis","Ada bapa → adik-beradik seayah terhijab"); }
+if(o.uter_sib>0){ hide("uter_sib","Ada bapa → adik-beradik seibu terhijab"); }
+if(o.pat_uncle>0){ hide("pat_uncle","Ada bapa → bapa saudara terhijab"); }
+}
+// Grandfather blocks siblings depending on mode
+if(o.grandfather>0 && o.father===0){
+if(o.gf_mode==="block"){
+if(o.full_bro+o.full_sis>0){ hide("full_bro","Ada datuk (mode: block) → adik-beradik kandung terhijab"); hide("full_sis","Ada datuk (mode: block) → adik-beradik kandung terhijab"); }
+if(o.cons_bro+o.cons_sis>0){ hide("cons_bro","Ada datuk (mode: block) → adik-beradik seayah terhijab"); hide("cons_sis","Ada datuk (mode: block) → adik-beradik seayah terhijab"); }
+if(o.uter_sib>0){ hide("uter_sib","Ada datuk → adik-beradik seibu terhijab"); }
+}
+if(o.pat_uncle>0){ hide("pat_uncle","Ada datuk → bapa saudara terhijab"); }
+}
+// Mother blocks grandmother(s)
+if(o.mother>0 && o.grandmother>0){
+hide("grandmother","Ada ibu → nenek terhijab");
+}
+// Presence of any father or grandfather blocks uterine siblings
+if((o.father>0 || o.grandfather>0) && o.uter_sib>0){
+hide("uter_sib","Ada bapa/datuk → adik-beradik seibu terhijab");
+}
+// Full siblings outrank consanguine sisters/brothers
+if((o.full_bro+o.full_sis)>0 && (o.cons_bro+o.cons_sis)>0){
+if(o.cons_bro>0) hide("cons_bro","Ada adik-beradik kandung → seayah terhijab");
+if(o.cons_sis>0) hide("cons_sis","Ada adik-beradik kandung → seayah terhijab");
+}
+
+// ====== Shares (furud) ======
+let totalShare = 0; // as fraction of 1.0
+const addShare = (key, frac, why)=> {
+const h = heirs.find(x=>x.key===key && x.status==="Aktif");
+if(!h) return;
+h.share += frac;
+if(why) h.why.push(why);
+totalShare += frac;
+};
+
+// Spouse shares
+if(o.husband>0){
+addShare("husband", hasZuriat? 1/4 : 1/2, hasZuriat? "Ada zuriat → Suami 1/4" : "Tiada zuriat → Suami 1/2");
+}
+if(o.wives>0){
+addShare("wives", hasZuriat? 1/8 : 1/4, hasZuriat? "Ada zuriat → Isteri 1/8 (dikongsi)" : "Tiada zuriat → Isteri 1/4 (dikongsi)");
+}
+
+// Mother
+if(o.mother>0){
+const sibCount = (o.full_bro+o.full_sis+o.cons_bro+o.cons_sis+o.uter_sib);
+const cond = hasZuriat || sibCount>=2;
+addShare("mother", cond? 1/6 : 1/3, cond? "Ada zuriat/≥2 adik-beradik → Ibu 1/6" : "Tiada zuriat & tiada ≥2 adik-beradik → Ibu 1/3");
+}
+
+// Father
+if(o.father>0){
+if(hasZuriat){
+addShare("father", 1/6, "Ada zuriat → Bapa 1/6 (baki jadi ‘asabah jika ada)");
+} else {
+// becomes residuary (no fixed furud)
+heirs.find(x=>x.key==="father" && x.status==="Aktif")?.why.push("Tiada zuriat → Bapa ‘asabah (ambil baki)");
+}
+}
+
+// Grandfather (if no father)
+if(o.grandfather>0 && o.father===0){
+if(hasZuriat){
+addShare("grandfather", 1/6, "Ada zuriat → Datuk 1/6");
+} else {
+heirs.find(x=>x.key==="grandfather" && x.status==="Aktif")?.why.push("Tiada zuriat → Datuk ‘asabah (ambil baki)");
+}
+}
+
+// Grandmother (nearest)
+if(o.grandmother>0 && o.mother===0){
+addShare("grandmother", 1/6, "Nenek terdekat 1/6 (tiada ibu)");
+}
+
+// Daughters
+if(o.daughters>0){
+if(o.sons>0){
+heirs.find(x=>x.key==="daughters" && x.status==="Aktif")?.why.push("Bersama anak lelaki → ‘asabah (2:1)");
+} else {
+if(o.daughters===1){
+addShare("daughters", 1/2, "Seorang anak perempuan → 1/2");
+} else {
+addShare("daughters", 2/3, "≥2 anak perempuan → 2/3");
+}
+}
+}
+
+// Granddaughters (via sons) – only if no sons
+if(o.granddaughters>0 && o.sons===0){
+if(o.grandsons>0){
+heirs.find(x=>x.key==="granddaughters" && x.status==="Aktif")?.why.push("Bersama cucu lelaki → ‘asabah (2:1)");
+} else {
+if(o.granddaughters===1){
+addShare("granddaughters", 1/2, "Seorang cucu perempuan (via anak lelaki) → 1/2");
+} else {
+addShare("granddaughters", 2/3, "≥2 cucu perempuan (via anak lelaki) → 2/3");
+}
+}
+}
+
+// Uterine siblings (if active)
+if(o.uter_sib>0){
+if(o.uter_sib===1){
+addShare("uter_sib", 1/6, "Seorang adik-beradik seibu → 1/6");
+} else {
+addShare("uter_sib", 1/3, "≥2 adik-beradik seibu → 1/3 (dikongsi sama rata)");
+}
+}
+
+// Full sisters as furud only if no sons & no father/grandfather
+const noMaleLineAsc = (o.father===0 && o.grandfather===0 && o.sons===0 && o.grandsons===0);
+if(o.full_sis>0 && noMaleLineAsc){
+if(o.full_bro>0){
+heirs.find(x=>x.key==="full_sis" && x.status==="Aktif")?.why.push("Bersama abang kandung → ‘asabah (2:1)");
+} else {
+if(o.full_sis===1){
+addShare("full_sis", 1/2, "Seorang kakak/adik kandung → 1/2");
+} else {
+addShare("full_sis", 2/3, "≥2 kakak/adik kandung → 2/3 (dikongsi)");
+}
+}
+}
+
+// Consanguine sisters (seayah) as furud only if tiada anak/ayah/datuk & tiada full sisters
+const allowConsSisFurud = noMaleLineAsc && (o.full_sis===0 && o.full_bro===0);
+if(o.cons_sis>0 && allowConsSisFurud){
+if(o.cons_bro>0){
+heirs.find(x=>x.key==="cons_sis" && x.status==="Aktif")?.why.push("Bersama abang seayah → ‘asabah (2:1)");
+} else {
+if(o.cons_sis===1){
+addShare("cons_sis", 1/2, "Seorang kakak/adik seayah → 1/2");
+} else {
+addShare("cons_sis", 2/3, "≥2 kakak/adik seayah → 2/3 (dikongsi)");
+}
+}
+}
+
+// If furud exceed 1 -> correct by proportional reduction (awl)
+if(totalShare>1){
+audit.push(`Awl: jumlah furud melebihi 1 (${totalShare.toFixed(4)}). Akan diproporsikan.`);
+heirs.filter(h=>h.status==="Aktif" && h.share>0).forEach(h=>{
+h.share = h.share/totalShare;
+});
+totalShare = 1.0;
+}
+
+// Remainder to ‘asabah (residuary)
+let remainder = 1 - totalShare;
+if(remainder < 1e-12) remainder = 0;
+
+// Determine priority chain for asabah:
+// 1) Anak lelaki + anak perempuan (2:1)
+// 2) Anak lelaki sahaja
+// 3) Cucu lelaki melalui anak lelaki (+ cucu perempuan 2:1) jika tiada anak
+// 4) Bapa (jika tiada zuriat), Datuk (ikut tetapan)
+// 5) Adik-beradik lelaki kandung (+ perempuan kandung 2:1) jika layak
+// 6) Adik-beradik lelaki seayah (+ perempuan seayah 2:1) jika layak
+// 7) Bapa saudara sebelah bapa
+function distributeAsabah(groupKeys, note){
+// groupKeys: [{maleKey,countMale,femaleKey,countFemale}]
+// We can handle one group at a time; returns true if applied.
+for(const g of groupKeys){
+const m = heirs.find(x=>x.key===g.maleKey && x.status==="Aktif");
+const f = heirs.find(x=>x.key===g.femaleKey && x.status==="Aktif");
+const mCount = m? m.count:0, fCount = f? f.count:0;
+if(mCount>0 || fCount>0){
+const units = (mCount*2) + (fCount*1);
+if(units===0) return false;
+if(m) m.why.push(note);
+if(f) f.why.push(note);
+if(mCount>0){
+const mShare = remainder * ( (mCount*2) / units );
+m.share += mShare;
+}
+if(fCount>0){
+const fShare = remainder * ( (fCount*1) / units );
+f.share += fShare;
+}
+audit.push(`Asabah ${g.maleKey}/${g.femaleKey} (${note}) gunakan baki ${(remainder*100).toFixed(3)}%`);
+remainder = 0;
+return true;
+}
+}
+return false;
+}
+
+// 1) Anak (2:1)
+if(remainder>0){
+distributeAsabah([{maleKey:"sons",femaleKey:"daughters"}], "‘Asabah bersama anak (2:1)");
+}
+// 2) Cucu (jika tiada anak)
+if(remainder>0 && o.sons===0 && o.daughters===0){
+distributeAsabah([{maleKey:"grandsons",femaleKey:"granddaughters"}], "‘Asabah cucu (via anak lelaki) (2:1)");
+}
+// 3) Bapa / Datuk
+if(remainder>0 && !hasMaleZuriat){
+if(o.father>0 && heirs.find(h=>h.key==="father")?.status==="Aktif"){
+heirs.find(h=>h.key==="father").share += remainder;
+heirs.find(h=>h.key==="father").why.push("Bapa ‘asabah ambil baki");
+audit.push(`Asabah: Bapa ambil baki ${(remainder*100).toFixed(3)}%`);
+remainder=0;
+} else if(o.grandfather>0 && heirs.find(h=>h.key==="grandfather")?.status==="Aktif"){
+heirs.find(h=>h.key==="grandfather").share += remainder;
+heirs.find(h=>h.key==="grandfather").why.push("Datuk ‘asabah ambil baki");
+audit.push(`Asabah: Datuk ambil baki ${(remainder*100).toFixed(3)}%`);
+remainder=0;
+}
+}
+// 4) Adik-beradik kandung (2:1) jika layak
+if(remainder>0 && noMaleLineAsc){
+if(distributeAsabah([{maleKey:"full_bro",femaleKey:"full_sis"}], "‘Asabah adik-beradik kandung (2:1)")){}
+else if(distributeAsabah([{maleKey:"cons_bro",femaleKey:"cons_sis"}], "‘Asabah adik-beradik seayah (2:1)")){}
+else if(o.pat_uncle>0 && heirs.find(h=>h.key==="pat_uncle")?.status==="Aktif"){
+const u = heirs.find(h=>h.key==="pat_uncle");
+u.share += remainder; u.why.push("‘Asabah jauh (bapa saudara) ambil baki");
+audit.push(`Asabah: Bapa saudara ambil baki ${(remainder*100).toFixed(3)}%`);
+remainder=0;
+}
+}
+
+// Assign values
+const tbody = $('result').querySelector('tbody');
+tbody.innerHTML='';
+let totalValue = 0, totalFrac=0;
+heirs.forEach(h=>{
+let frac = h.share;
+if(h.status!=="Aktif") frac=0;
+const val = E * frac;
+h.value = val;
+if(h.status==="Aktif"){ totalValue += val; totalFrac += frac; }
+const whyTxt = (h.why.length? h.why.join("; ") : "");
+const statusClass = h.status==="Aktif" ? "ok" : "bad";
+const tr = document.createElement('tr');
+const shareStr = h.status==="Aktif" ? (frac>0? (frac*100).toFixed(3)+"%" : "0%") : "-";
+const valStr = h.status==="Aktif" ? fmtRM(val) : "-";
+tr.innerHTML = `<td>${h.label} <span class="badge">x${h.count}</span></td>
+<td class="${statusClass}">${h.status}</td>
+<td class="mono">${shareStr}</td>
+<td class="mono">${valStr}</td>
+<td class="small">${whyTxt||""}</td>`;
+tbody.appendChild(tr);
+});
+$('sumValue').textContent = fmtRM(totalValue);
+$('sumShare').textContent = (totalFrac*100).toFixed(3)+"%";
+$('audit').textContent = audit.join("\n");
+}
+
+$('recalc').addEventListener('click', compute);
+$('print').addEventListener('click', ()=>window.print());
+$('copy').addEventListener('click', ()=>{
+const t = document.querySelector('#result').innerText+"\n\n"+document.querySelector('#audit').innerText;
+navigator.clipboard.writeText(t);
+});
+// initial
+compute();
+})();
+</script>
+</body>
+</html>
